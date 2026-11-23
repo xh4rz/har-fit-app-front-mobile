@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Button, Card, IconButton, Text } from '@/components/atoms';
-import { BottomSheetOptions } from '@/components/organisms';
+import { BottomSheetOptions } from '@/components/organisms/BottomSheetOptions';
 import { DotsThreeIcon } from 'phosphor-react-native';
 import { useThemeColors } from '@/hooks';
 
