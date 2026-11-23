@@ -1,13 +1,33 @@
 import { create } from 'zustand';
 import { createJSONStorage, devtools, persist } from 'zustand/middleware';
 import { AsyncStorageAdapter } from '@/infrastructure/adapters';
-import { RoutineFormInput } from '@/modules/routine/validation/routineFormSchema';
+
+interface WorkoutStoreSet {
+	set: number;
+	reps: number;
+	kg: number;
+	completed: boolean;
+}
+
+interface WorkoutStoreExercise {
+	exerciseId: string;
+	title: string;
+	video: string;
+	primaryMuscleName: string;
+	restTimer: number;
+	sets: WorkoutStoreSet[];
+}
+
+export interface WorkoutStoreData {
+	title: string;
+	description: string;
+	exercises: WorkoutStoreExercise[];
+}
 
 interface WorkoutStoreState {
-	workout: RoutineFormInput | null;
+	workout: WorkoutStoreData | null;
 	startedAt: number | null;
-	routineId: string | null;
-	setWorkout: (routineId: string, workout: RoutineFormInput) => void;
+	setWorkout: (workout: WorkoutStoreData) => void;
 	startWorkout: () => void;
 	clearWorkout: () => void;
 }
@@ -18,14 +38,12 @@ export const useWorkoutStore = create<WorkoutStoreState>()(
 			(set) => ({
 				workout: null,
 				startedAt: null,
-				routineId: null,
-				setWorkout: (routineId, workout) => set({ routineId, workout }),
+				setWorkout: (workout) => set({ workout }),
 				startWorkout: () => set({ startedAt: Date.now() }),
 				clearWorkout: () =>
 					set({
 						workout: null,
-						startedAt: null,
-						routineId: null
+						startedAt: null
 					})
 			}),
 			{

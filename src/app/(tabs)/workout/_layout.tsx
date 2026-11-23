@@ -24,7 +24,7 @@ export default function WorkoutLayout() {
 				)
 			}}
 		>
-			<Stack.Screen name="[id]" options={{ title: 'Create Workout' }} />
+			<Stack.Screen name="index" options={{ title: 'Create Workout' }} />
 			<Stack.Screen
 				name="success"
 				options={{
