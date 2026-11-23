@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRouter } from 'expo-router';
 import { FieldValues, useFieldArray, useForm, useWatch } from 'react-hook-form';
@@ -25,12 +25,12 @@ import { formatDuration, setFormError } from '@/utils';
 import { FloppyDiskIcon, TrashIcon } from 'phosphor-react-native';
 import {
 	type ApiError,
-	type RoutineResponse,
 	type WorkoutResponse
 } from '@/infrastructure/interfaces';
+import type { WorkoutStoreData } from '@/modules/workout/store/useWorkoutStore';
 
 type WorkoutFormProps =
-	| { mode: 'create'; routine: RoutineResponse }
+	| { mode: 'create'; routine: WorkoutStoreData }
 	| { mode: 'edit'; routine: WorkoutResponse };
 
 export const WorkoutForm = ({ mode, routine }: WorkoutFormProps) => {
@@ -38,15 +38,15 @@ export const WorkoutForm = ({ mode, routine }: WorkoutFormProps) => {
 	const colors = useThemeColors();
 	const navigation = useNavigation();
 	const queryClient = useQueryClient();
-	const sourceId = routine.id;
+	const workout = useWorkoutStore((state) => state.workout);
+	const setWorkout = useWorkoutStore((state) => state.setWorkout);
+	const startedAt = useWorkoutStore((state) => state.startedAt);
+	const clearWorkout = useWorkoutStore((state) => state.clearWorkout);
 	const isModeCreate = mode === 'create';
 	const isModeEdit = mode === 'edit';
+	const sourceId = isModeEdit ? routine.id : undefined;
 	const [showModalDeleteWorkout, setShowModalDeleteWorkout] = useState(false);
-	const workout = useWorkoutStore((state) => state.workout);
-	const startedAt = useWorkoutStore((state) => state.startedAt);
-	const setWorkout = useWorkoutStore((state) => state.setWorkout);
-	const startWorkout = useWorkoutStore((state) => state.startWorkout);
-	const clearWorkout = useWorkoutStore((state) => state.clearWorkout);
+	const hasInitializedCreateWorkout = useRef(false);
 	const { formattedTime, elapsedSeconds } = useTimer(
 		isModeCreate ? startedAt : null
 	);
@@ -68,10 +68,8 @@ export const WorkoutForm = ({ mode, routine }: WorkoutFormProps) => {
 		}
 	});
 
-	const formExercises = useWatch({
-		control,
-		name: 'exercises'
-	});
+	const formValues = useWatch({ control });
+	const formExercises = formValues.exercises ?? [];
 
 	const { fields } = useFieldArray({
 		control,
@@ -91,7 +89,7 @@ export const WorkoutForm = ({ mode, routine }: WorkoutFormProps) => {
 		0
 	);
 
-	const workoutSets = formExercises?.reduce(
+	const workoutSets = formExercises.reduce(
 		(total, exercise) =>
 			total + (exercise.sets ?? []).filter((set) => set.completed).length,
 		0
@@ -159,14 +157,11 @@ export const WorkoutForm = ({ mode, routine }: WorkoutFormProps) => {
 	useEffect(() => {
 		if (!routine) return;
 
-		if (isModeCreate && workout) {
-			reset(workout);
-			return;
-		}
+		if (isModeCreate && hasInitializedCreateWorkout.current) return;
 
 		const initialWorkout: RoutineFormInput = {
 			title: routine.title,
-			description: isModeEdit ? (routine.description ?? '') : '',
+			description: routine.description ?? '',
 			exercises: routine.exercises.map((exercise) => ({
 				exerciseId: exercise.exerciseId,
 				restTimer: exercise.restTimer,
@@ -177,24 +172,28 @@ export const WorkoutForm = ({ mode, routine }: WorkoutFormProps) => {
 			}))
 		};
 
-		if (isModeEdit) {
-			reset(initialWorkout);
-			return;
-		}
-
-		setWorkout(sourceId, initialWorkout);
 		reset(initialWorkout);
-		startWorkout();
+
+		if (isModeCreate) hasInitializedCreateWorkout.current = true;
 	}, [routine]);
 
 	useEffect(() => {
-		if (!isDirty) return;
+		if (!isDirty || !workout) return;
 
-		setWorkout(sourceId, {
+		const formWorkout = formValues as RoutineFormOutput;
+
+		setWorkout({
 			...workout,
-			exercises: formExercises ?? []
-		} as RoutineFormInput);
-	}, [formExercises]);
+			title: formWorkout.title,
+			description: formWorkout.description ?? '',
+			exercises: formWorkout.exercises.map((exercise, index) => ({
+				...workout.exercises[index],
+				exerciseId: exercise.exerciseId,
+				restTimer: exercise.restTimer ?? 0,
+				sets: exercise.sets
+			}))
+		});
+	}, [formValues]);
 
 	useLayoutEffect(() => {
 		navigation.setOptions({
