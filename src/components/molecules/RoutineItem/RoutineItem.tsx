@@ -27,7 +27,7 @@ export const RoutineItem = ({
 
 	return (
 		<>
-			<Card className="min-h-36 bg-muted">
+			<Card className="min-h-36">
 				<View className="flex-row items-center justify-between gap-2">
 					<Text numberOfLines={1} className="flex-1 font-bold">
 						{routine.title}

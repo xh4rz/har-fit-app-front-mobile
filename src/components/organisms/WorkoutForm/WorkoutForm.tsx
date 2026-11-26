@@ -18,9 +18,9 @@ import { Button, IconButton, Separator, Text } from '@/components/atoms';
 import {
 	ExerciseRoutineItem,
 	FormInput,
-	WorkoutStats,
-	DeleteModal
+	WorkoutStats
 } from '@/components/molecules';
+import { DiscardWorkoutModal } from '@/components/molecules/DiscardWorkoutModal';
 import { formatDuration, setFormError } from '@/utils';
 import { FloppyDiskIcon, TrashIcon } from 'phosphor-react-native';
 import {
@@ -110,7 +110,7 @@ export const WorkoutForm = ({ mode, routine }: WorkoutFormProps) => {
 		saveWorkout(data);
 	};
 
-	const onDeleteWorkout = () => {
+	const onDiscardWorkout = () => {
 		clearWorkout();
 		setShowModalDeleteWorkout(false);
 		router.replace('/routine');
@@ -274,13 +274,11 @@ export const WorkoutForm = ({ mode, routine }: WorkoutFormProps) => {
 				/>
 			)}
 
-			<DeleteModal
-				title={`Discard '${routine.title}' Workout`}
-				description="Are you sure you want to discard this workout?"
-				confirmLabel="Discard"
+			<DiscardWorkoutModal
+				title={routine.title}
 				visible={showModalDeleteWorkout}
 				setVisible={setShowModalDeleteWorkout}
-				onDelete={onDeleteWorkout}
+				onDiscard={onDiscardWorkout}
 			/>
 		</View>
 	);

@@ -4,7 +4,11 @@ import { View } from 'react-native';
 import { BarbellIcon, FloppyDiskIcon, PlusIcon } from 'phosphor-react-native';
 import { Button, IconButton, Text } from '@/components/atoms';
 import { useRoutineStore } from '@/modules/routine/store/useRoutineStore';
-import { ExerciseRoutineItem, FormInput } from '@/components/molecules';
+import {
+	ExerciseRoutineItem,
+	FormInput,
+	EmptyView
+} from '@/components/molecules';
 import { FieldValues, useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -199,10 +203,7 @@ export const RoutineForm = ({ mode, routine }: RoutineFormProps) => {
 			/>
 
 			{!hasExercises() && (
-				<View className="justify-center items-center gap-4 my-6">
-					<BarbellIcon size={32} color={colors.foreground} />
-					<Text>Get started by adding an exercise to your routine.</Text>
-				</View>
+				<EmptyView message="Get started by adding an exercise to your routine." />
 			)}
 
 			{fields.map((field, index) => {

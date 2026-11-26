@@ -13,5 +13,6 @@ export * from './ExerciseRoutineSets';
 export * from './ExerciseSummaryItem';
 export * from './RestTimerSheet';
 export * from './RoutineItem';
+export * from './EmptyView';
 export * from './DeleteModal';
 export * from './WorkoutStats';

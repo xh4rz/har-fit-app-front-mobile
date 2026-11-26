@@ -5,7 +5,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteRoutineById, getRoutines } from '@/modules/routine/services';
 import { useWorkoutStore } from '@/modules/workout/store/useWorkoutStore';
 import { Button, Modal, Text } from '@/components/atoms';
-import { LoadingView, DeleteModal, RoutineItem } from '@/components/molecules';
+import {
+	LoadingView,
+	DeleteModal,
+	RoutineItem,
+	EmptyView
+} from '@/components/molecules';
+import { DiscardWorkoutModal } from '@/components/molecules/DiscardWorkoutModal';
+import { WorkoutInProgressBar } from '@/components/molecules/WorkoutInProgressBar';
 import { useTimer } from '@/hooks';
 import { FilePlusIcon } from 'phosphor-react-native';
 import type { RoutineResponse } from '@/infrastructure/interfaces';
@@ -16,6 +23,7 @@ export const RoutineView = () => {
 	const [selectedRoutineId, setSelectedRoutineId] = useState<string>('');
 	const [selectedRoutineTitle, setSelectedRoutineTitle] = useState<string>('');
 	const [showModalDeleteRoutine, setShowModalDeleteRoutine] = useState(false);
+	const [showModalDiscardWorkout, setShowModalDiscardWorkout] = useState(false);
 	const [showModalWorkoutProgress, setShowModalWorkoutProgress] =
 		useState(false);
 	const [routineToStart, setRoutineToStart] = useState<RoutineResponse | null>(
@@ -83,6 +91,11 @@ export const RoutineView = () => {
 		router.push('/workout');
 	};
 
+	const handleDiscardWorkout = () => {
+		clearWorkout();
+		setShowModalDiscardWorkout(false);
+	};
+
 	const handleStartNewWorkout = () => {
 		if (routineToStart) startNewWorkout(routineToStart);
 		setRoutineToStart(null);
@@ -114,6 +127,12 @@ export const RoutineView = () => {
 				iconLeft={<FilePlusIcon />}
 			/>
 
+			{dataRoutines?.length === 0 && (
+				<View className="flex-1 items-center justify-center">
+					<EmptyView message="Get started by creating your first routine." />
+				</View>
+			)}
+
 			{!!dataRoutines?.length && (
 				<>
 					<Text className="font-bold text-lg text-secondary">
@@ -125,7 +144,7 @@ export const RoutineView = () => {
 						contentContainerStyle={{
 							gap: 16,
 							paddingRight: 16,
-							paddingBottom: hasWorkoutInProgress ? 40 : 0
+							paddingBottom: hasWorkoutInProgress ? 74 : 0
 						}}
 					>
 						{dataRoutines.map((routine) => (
@@ -142,15 +161,21 @@ export const RoutineView = () => {
 			)}
 
 			{hasWorkoutInProgress && (
-				<Button
-					title={`Workout ${formattedTime}`}
-					variant="secondary"
-					fullWidth={false}
-					className="absolute bottom-4 right-4 rounded-full px-5 shadow-lg"
-					onPress={() => router.push('/workout')}
-					accessibilityLabel="Resume current workout"
-				/>
+				<View className="absolute bottom-4 left-4 right-4">
+					<WorkoutInProgressBar
+						formattedTime={formattedTime}
+						onResume={() => router.push('/workout')}
+						onDiscard={() => setShowModalDiscardWorkout(true)}
+					/>
+				</View>
 			)}
+
+			<DiscardWorkoutModal
+				title={workout?.title ?? ''}
+				visible={showModalDiscardWorkout}
+				setVisible={setShowModalDiscardWorkout}
+				onDiscard={handleDiscardWorkout}
+			/>
 
 			<Modal
 				title="You have a workout in progress"
