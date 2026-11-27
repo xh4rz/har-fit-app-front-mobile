@@ -29,7 +29,7 @@ export const ExerciseRoutineItem = ({
 				title={exercise.title ?? ''}
 				video={exercise.video}
 				description={exercise.primaryMuscleName}
-				onRemove={!isWorkout ? onRemove : undefined}
+				onRemove={onRemove}
 				className="mb-2"
 			/>
 
