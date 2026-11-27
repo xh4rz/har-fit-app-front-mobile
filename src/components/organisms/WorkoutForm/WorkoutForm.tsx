@@ -40,6 +40,7 @@ export const WorkoutForm = ({ mode, routine }: WorkoutFormProps) => {
 	const queryClient = useQueryClient();
 	const workout = useWorkoutStore((state) => state.workout);
 	const setWorkout = useWorkoutStore((state) => state.setWorkout);
+	const removeExercise = useWorkoutStore((state) => state.removeExercise);
 	const startedAt = useWorkoutStore((state) => state.startedAt);
 	const clearWorkout = useWorkoutStore((state) => state.clearWorkout);
 	const isModeCreate = mode === 'create';
@@ -71,7 +72,7 @@ export const WorkoutForm = ({ mode, routine }: WorkoutFormProps) => {
 	const formValues = useWatch({ control });
 	const formExercises = formValues.exercises ?? [];
 
-	const { fields } = useFieldArray({
+	const { fields, remove } = useFieldArray({
 		control,
 		name: 'exercises'
 	});
@@ -114,6 +115,12 @@ export const WorkoutForm = ({ mode, routine }: WorkoutFormProps) => {
 		clearWorkout();
 		setShowModalDeleteWorkout(false);
 		router.replace('/routine');
+	};
+
+	const handleRemoveExercise = (index: number) => {
+		const exerciseId = fields[index].exerciseId;
+		remove(index);
+		if (isModeCreate) removeExercise(exerciseId);
 	};
 
 	const { mutate: saveWorkout, isPending: loadingWorkout } = useMutation({
@@ -178,7 +185,7 @@ export const WorkoutForm = ({ mode, routine }: WorkoutFormProps) => {
 	}, [routine]);
 
 	useEffect(() => {
-		if (!isDirty || !workout) return;
+		if (!isModeCreate || !isDirty || !workout) return;
 
 		const formWorkout = formValues as RoutineFormOutput;
 
@@ -186,12 +193,18 @@ export const WorkoutForm = ({ mode, routine }: WorkoutFormProps) => {
 			...workout,
 			title: formWorkout.title,
 			description: formWorkout.description ?? '',
-			exercises: formWorkout.exercises.map((exercise, index) => ({
-				...workout.exercises[index],
-				exerciseId: exercise.exerciseId,
-				restTimer: exercise.restTimer ?? 0,
-				sets: exercise.sets
-			}))
+			exercises: formWorkout.exercises.flatMap((exercise) => {
+				const storedExercise = workout.exercises.find(
+					(item) => item.exerciseId === exercise.exerciseId
+				);
+				return storedExercise
+					? [{
+							...storedExercise,
+							restTimer: exercise.restTimer ?? 0,
+							sets: exercise.sets
+						}]
+					: [];
+			})
 		});
 	}, [formValues]);
 
@@ -261,6 +274,7 @@ export const WorkoutForm = ({ mode, routine }: WorkoutFormProps) => {
 						control={control}
 						errors={errors}
 						isWorkout={true}
+						onRemove={() => handleRemoveExercise(index)}
 					/>
 				);
 			})}
