@@ -22,7 +22,7 @@ import {
 } from '@/components/molecules';
 import { DiscardWorkoutModal } from '@/components/molecules/DiscardWorkoutModal';
 import { formatDuration, setFormError } from '@/utils';
-import { FloppyDiskIcon, TrashIcon } from 'phosphor-react-native';
+import { FloppyDiskIcon, PlusIcon, TrashIcon } from 'phosphor-react-native';
 import {
 	type ApiError,
 	type WorkoutResponse
@@ -57,6 +57,7 @@ export const WorkoutForm = ({ mode, routine }: WorkoutFormProps) => {
 		handleSubmit,
 		setError,
 		clearErrors,
+		getValues,
 		reset,
 		formState: { isDirty, errors }
 	} = useForm<RoutineFormInput, FieldValues, RoutineFormOutput>({
@@ -71,13 +72,14 @@ export const WorkoutForm = ({ mode, routine }: WorkoutFormProps) => {
 
 	const formValues = useWatch({ control });
 	const formExercises = formValues.exercises ?? [];
-
-	const { fields, remove } = useFieldArray({
+	const { fields, append, remove } = useFieldArray({
 		control,
 		name: 'exercises'
 	});
+	const exercisesError =
+		errors.exercises?.message || errors.exercises?.root?.message;
 
-	const workoutVolume = (formExercises ?? []).reduce(
+	const workoutVolume = formExercises.reduce(
 		(total, exercise) =>
 			total +
 			(exercise.sets ?? []).reduce(
@@ -119,8 +121,11 @@ export const WorkoutForm = ({ mode, routine }: WorkoutFormProps) => {
 
 	const handleRemoveExercise = (index: number) => {
 		const exerciseId = fields[index].exerciseId;
-		remove(index);
-		if (isModeCreate) removeExercise(exerciseId);
+		if (isModeCreate) {
+			removeExercise(exerciseId);
+		} else {
+			remove(index);
+		}
 	};
 
 	const { mutate: saveWorkout, isPending: loadingWorkout } = useMutation({
@@ -162,8 +167,6 @@ export const WorkoutForm = ({ mode, routine }: WorkoutFormProps) => {
 	});
 
 	useEffect(() => {
-		if (!routine) return;
-
 		if (isModeCreate && hasInitializedCreateWorkout.current) return;
 
 		const initialWorkout: RoutineFormInput = {
@@ -185,25 +188,62 @@ export const WorkoutForm = ({ mode, routine }: WorkoutFormProps) => {
 	}, [routine]);
 
 	useEffect(() => {
-		if (!isModeCreate || !isDirty || !workout) return;
+		if (!isModeCreate || !workout || !hasInitializedCreateWorkout.current)
+			return;
+
+		const currentExercises = getValues('exercises');
+		const selectedExerciseIds = new Set(
+			workout.exercises.map(({ exerciseId }) => exerciseId)
+		);
+		const indexToRemove = currentExercises.findIndex(
+			({ exerciseId }) => !selectedExerciseIds.has(exerciseId)
+		);
+		if (indexToRemove !== -1) {
+			remove(indexToRemove);
+			return;
+		}
+
+		const formExerciseIds = new Set(
+			currentExercises.map(({ exerciseId }) => exerciseId)
+		);
+		const exercisesToAppend = workout.exercises
+			.filter(({ exerciseId }) => !formExerciseIds.has(exerciseId))
+			.map(({ exerciseId, restTimer, sets }) => ({
+				exerciseId,
+				restTimer,
+				sets
+			}));
+
+		if (exercisesToAppend.length > 0) append(exercisesToAppend);
+	}, [workout?.exercises, fields]);
+
+	useEffect(() => {
+		if (!isModeCreate || !isDirty) return;
+
+		const currentWorkout = useWorkoutStore.getState().workout;
+
+		if (!currentWorkout) return;
 
 		const formWorkout = formValues as RoutineFormOutput;
 
 		setWorkout({
-			...workout,
+			...currentWorkout,
 			title: formWorkout.title,
 			description: formWorkout.description ?? '',
-			exercises: formWorkout.exercises.flatMap((exercise) => {
-				const storedExercise = workout.exercises.find(
-					(item) => item.exerciseId === exercise.exerciseId
+			exercises: currentWorkout.exercises.map((storedExercise) => {
+				const formExercise = formWorkout.exercises.find(
+					({ exerciseId }) => exerciseId === storedExercise.exerciseId
 				);
-				return storedExercise
-					? [{
-							...storedExercise,
-							restTimer: exercise.restTimer ?? 0,
-							sets: exercise.sets
-						}]
-					: [];
+
+				if (formExercise) {
+					return {
+						...storedExercise,
+						restTimer: formExercise.restTimer ?? 0,
+						sets: formExercise.sets
+					};
+				}
+
+				return storedExercise;
 			})
 		});
 	}, [formValues]);
@@ -257,7 +297,7 @@ export const WorkoutForm = ({ mode, routine }: WorkoutFormProps) => {
 			/>
 
 			{fields.map((field, index) => {
-				const exercise = routine?.exercises.find(
+				const exercise = routine.exercises.find(
 					(ex) => ex.exerciseId === field.exerciseId
 				);
 
@@ -278,6 +318,19 @@ export const WorkoutForm = ({ mode, routine }: WorkoutFormProps) => {
 					/>
 				);
 			})}
+
+			{isModeCreate && (
+				<Button
+					title="Add Exercise"
+					variant="primary"
+					iconLeft={<PlusIcon />}
+					onPress={() => router.push('/workout/add-exercise')}
+				/>
+			)}
+
+			{exercisesError && (
+				<Text className="text-destructive">{exercisesError}</Text>
+			)}
 
 			{isModeCreate && (
 				<Button

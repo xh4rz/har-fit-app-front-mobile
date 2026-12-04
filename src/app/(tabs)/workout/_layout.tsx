@@ -26,6 +26,13 @@ export default function WorkoutLayout() {
 		>
 			<Stack.Screen name="index" options={{ title: 'Create Workout' }} />
 			<Stack.Screen
+				name="add-exercise/index"
+				options={{
+					title: 'Select the exercise',
+					headerLeft: () => <BackButton onPress={() => router.back()} />
+				}}
+			/>
+			<Stack.Screen
 				name="success"
 				options={{
 					headerShown: false
