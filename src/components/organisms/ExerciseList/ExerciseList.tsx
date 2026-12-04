@@ -1,49 +1,70 @@
+import { useState } from 'react';
 import { FlatList, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Exercise } from '@/infrastructure/interfaces';
 import { Button, Separator, Text } from '@/components/atoms';
 import { ExerciseItem } from '@/components/molecules';
+import { toRoutineExercise } from '@/modules/routine/mappers/toRoutineExercise';
 import { useRoutineStore } from '@/modules/routine/store/useRoutineStore';
+import { toWorkoutExercise } from '@/modules/workout/mappers/toWorkoutExercise';
+import { useWorkoutStore } from '@/modules/workout/store/useWorkoutStore';
 
 type ExerciseListProps = {
 	data: Exercise[] | undefined;
 	onPress: (id: string, title: string) => void;
 	selectable?: boolean;
+	selectionMode?: 'routine' | 'workout';
 };
 
 export const ExerciseList = ({
 	data,
 	onPress,
-	selectable = false
+	selectable = false,
+	selectionMode = 'routine'
 }: ExerciseListProps) => {
 	const router = useRouter();
 	const setExercises = useRoutineStore((state) => state.setExercises);
-	const selectedExerciseIds = useRoutineStore(
+	const routineSelectedIds = useRoutineStore(
 		(state) => state.selectedExerciseIds
 	);
 	const toggleExercise = useRoutineStore((state) => state.toggleExercise);
-	const isSelected = useRoutineStore((state) => state.isSelected);
+	const workout = useWorkoutStore((state) => state.workout);
+	const setWorkoutExercises = useWorkoutStore((state) => state.setExercises);
+	const [workoutSelectedIds, setWorkoutSelectedIds] = useState<string[]>(
+		() => workout?.exercises.map(({ exerciseId }) => exerciseId) ?? []
+	);
+	const selectedExerciseIds =
+		selectionMode === 'workout' ? workoutSelectedIds : routineSelectedIds;
 
 	const handlePress = (item: Exercise) => {
 		if (selectable) {
-			toggleExercise(item.id);
+			if (selectionMode === 'workout') {
+				setWorkoutSelectedIds((ids) =>
+					ids.includes(item.id)
+						? ids.filter((id) => id !== item.id)
+						: [...ids, item.id]
+				);
+			} else {
+				toggleExercise(item.id);
+			}
 			return;
-		} else {
-			onPress(item.id, item.title);
 		}
+		onPress(item.id, item.title);
 	};
 
 	const handleConfirmSelection = () => {
 		const selectedExercises = (data ?? [])
-			.filter((exercise) => selectedExerciseIds.includes(exercise.id))
-			.map((exercise) => ({
-				id: exercise.id,
-				title: exercise.title,
-				video: exercise.video,
-				primaryMuscleName: exercise.primaryMuscle.name
-			}));
+			.filter((exercise) => selectedExerciseIds.includes(exercise.id));
 
-		setExercises(selectedExercises);
+		if (selectionMode === 'workout') {
+			const currentExercises = workout?.exercises ?? [];
+			const workoutExercises = selectedExercises.map((exercise) =>
+				toWorkoutExercise(exercise, currentExercises)
+			);
+			setWorkoutExercises(workoutExercises);
+		} else {
+			setExercises(selectedExercises.map(toRoutineExercise));
+		}
 		router.dismiss();
 	};
 
@@ -55,7 +76,7 @@ export const ExerciseList = ({
 				renderItem={({ item }) => (
 					<ExerciseItem
 						exercise={item}
-						isSelected={selectable ? isSelected(item.id) : false}
+						isSelected={selectable && selectedExerciseIds.includes(item.id)}
 						onPress={() => handlePress(item)}
 					/>
 				)}
@@ -66,12 +87,6 @@ export const ExerciseList = ({
 						<Text className="text-center">No exercises available</Text>
 					</View>
 				}
-				// contentContainerStyle={{
-				// 	flexGrow: 1,
-				// 	flex: 1,
-				// 	height: 200,
-				// 	paddingBottom: 80
-				// }}
 			/>
 
 			{selectable && selectedExerciseIds.length > 0 && (

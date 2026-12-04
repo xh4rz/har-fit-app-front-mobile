@@ -9,7 +9,7 @@ interface WorkoutStoreSet {
 	completed: boolean;
 }
 
-interface WorkoutStoreExercise {
+export interface WorkoutStoreExercise {
 	exerciseId: string;
 	title: string;
 	video: string;
@@ -28,6 +28,7 @@ interface WorkoutStoreState {
 	workout: WorkoutStoreData | null;
 	startedAt: number | null;
 	setWorkout: (workout: WorkoutStoreData) => void;
+	setExercises: (exercises: WorkoutStoreExercise[]) => void;
 	removeExercise: (exerciseId: string) => void;
 	startWorkout: () => void;
 	clearWorkout: () => void;
@@ -40,6 +41,17 @@ export const useWorkoutStore = create<WorkoutStoreState>()(
 				workout: null,
 				startedAt: null,
 				setWorkout: (workout) => set({ workout }),
+				setExercises: (exercises) =>
+					set((state) => {
+						if (!state.workout) return state;
+
+						return {
+							workout: {
+								...state.workout,
+								exercises
+							}
+						};
+					}),
 				removeExercise: (exerciseId) =>
 					set((state) => {
 						if (!state.workout) return state;

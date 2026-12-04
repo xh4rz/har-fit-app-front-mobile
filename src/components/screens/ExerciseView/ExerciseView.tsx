@@ -10,7 +10,11 @@ import { getMuscles } from '@/modules/exercise/services/muscle';
 import { getEquipments } from '@/modules/exercise/services/equipment';
 import { useRoutineStore } from '@/modules/routine/store/useRoutineStore';
 
-export const ExerciseView = () => {
+interface ExerciseViewProps {
+	selectionMode?: 'routine' | 'workout';
+}
+
+export const ExerciseView = ({ selectionMode = 'routine' }: ExerciseViewProps) => {
 	const router = useRouter();
 
 	const isSelecting = useRoutineStore((state) => state.isSelecting);
@@ -79,7 +83,8 @@ export const ExerciseView = () => {
 			<ExerciseList
 				data={dataExercises}
 				onPress={handlePressExercise}
-				selectable={isSelecting}
+				selectable={selectionMode === 'workout' || isSelecting}
+				selectionMode={selectionMode}
 			/>
 
 			<BottomSheetSelectList
