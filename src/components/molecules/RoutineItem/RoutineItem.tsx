@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Button, Card, IconButton, Text } from '@/components/atoms';
-import { BottomSheetOptions } from '@/components/organisms';
-import { cn } from '@/utils';
+import { BottomSheetOptions } from '@/components/organisms/BottomSheetOptions';
 import { DotsThreeIcon } from 'phosphor-react-native';
 import { useThemeColors } from '@/hooks';
 
@@ -12,9 +11,6 @@ interface RoutineItemProps {
 		title: string;
 		exercises: { title: string }[];
 	};
-	isActive: boolean;
-	isStartDisabled: boolean;
-	timer: string;
 	onEdit: () => void;
 	onDelete: () => void;
 	onStart: () => void;
@@ -22,9 +18,6 @@ interface RoutineItemProps {
 
 export const RoutineItem = ({
 	routine,
-	isActive,
-	isStartDisabled,
-	timer,
 	onEdit,
 	onDelete,
 	onStart
@@ -34,7 +27,7 @@ export const RoutineItem = ({
 
 	return (
 		<>
-			<Card className="min-h-36 bg-muted">
+			<Card className="min-h-36">
 				<View className="flex-row items-center justify-between gap-2">
 					<Text numberOfLines={1} className="flex-1 font-bold">
 						{routine.title}
@@ -42,7 +35,6 @@ export const RoutineItem = ({
 					<IconButton
 						variant="ghost"
 						hitSlop={8}
-						disabled={isActive}
 						onPress={() => setShowModalOptions(true)}
 						accessibilityLabel="Open routine options"
 					>
@@ -56,14 +48,10 @@ export const RoutineItem = ({
 					{routine.exercises.map((exercise) => exercise.title).join(', ')}
 				</Text>
 				<Button
-					title={isActive ? `Workout ${timer}` : 'Start Workout'}
-					variant={isActive ? 'secondary' : 'primary'}
+					title="Start Workout"
+					variant="primary"
 					size="sm"
-					className={cn(
-						'mt-auto',
-						isActive && 'bg-green-500 active:bg-green-600'
-					)}
-					disabled={isStartDisabled}
+					className="mt-auto"
 					onPress={onStart}
 				/>
 			</Card>

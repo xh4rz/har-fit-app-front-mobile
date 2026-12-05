@@ -7,7 +7,7 @@ export const colors = {
 	...sharedColors,
 	light: {
 		background: '#F7F9FB',
-		card: '#FFFFFF',
+		card: '#F0F0F0',
 		foreground: '#0A0A0A',
 		muted: '#F0F0F0',
 		mutedForeground: '#737373',
@@ -26,7 +26,7 @@ export const colors = {
 		muted: '#262626',
 		mutedForeground: '#A1A1A1',
 		input: 'rgba(255, 255, 255, 0.1)',
-		border: '#262626',
+		border: '#ffffff1a',
 		ring: sharedColors.primary,
 		destructive: '#FF6467',
 		destructiveFocused: '#FF8587',

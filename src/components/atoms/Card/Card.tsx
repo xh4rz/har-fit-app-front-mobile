@@ -3,7 +3,7 @@ import { cn } from '@/utils';
 
 export const Card = ({ className, ...props }: ViewProps) => (
 	<View
-		className={cn('rounded-lg bg-card p-4', className)}
+		className={cn('rounded-lg bg-muted p-4 border border-border', className)}
 		{...props}
 	/>
 );
