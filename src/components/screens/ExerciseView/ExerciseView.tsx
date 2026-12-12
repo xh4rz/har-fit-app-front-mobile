@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { BottomSheetSelectList, ExerciseList } from '@/components/organisms';
 import { Button } from '@/components/atoms';
-import { LoadingView } from '@/components/molecules';
+import { EmptyView, LoadingView } from '@/components/molecules';
 import { getExercises } from '@/modules/exercise/services/exercise';
 import { getMuscles } from '@/modules/exercise/services/muscle';
 import { getEquipments } from '@/modules/exercise/services/equipment';
@@ -14,7 +14,9 @@ interface ExerciseViewProps {
 	selectionMode?: 'routine' | 'workout';
 }
 
-export const ExerciseView = ({ selectionMode = 'routine' }: ExerciseViewProps) => {
+export const ExerciseView = ({
+	selectionMode = 'routine'
+}: ExerciseViewProps) => {
 	const router = useRouter();
 
 	const isSelecting = useRoutineStore((state) => state.isSelecting);
@@ -27,9 +29,19 @@ export const ExerciseView = ({ selectionMode = 'routine' }: ExerciseViewProps) =
 
 	const [muscleId, setMuscleId] = useState<number>(1);
 
-	const { data: dataExercises, isPending: isPendingExercises } = useQuery({
-		queryKey: ['exercises'],
-		queryFn: getExercises
+	const {
+		data: dataExercises,
+		isPending: isPendingExercises,
+		isFetching: isFetchingExercises,
+		isError: isErrorExercises
+	} = useQuery({
+		queryKey: ['exercises', muscleId, equipmentId],
+		queryFn: () =>
+			getExercises({
+				primaryMuscleId: Number(muscleId) || undefined,
+				equipmentId: Number(equipmentId) || undefined
+			}),
+		placeholderData: (previousData) => previousData
 	});
 
 	const { data: dataMuscles, isPending: isPendingMuscles } = useQuery({
@@ -59,8 +71,16 @@ export const ExerciseView = ({ selectionMode = 'routine' }: ExerciseViewProps) =
 		return <LoadingView titleLoading="exercises" />;
 	}
 
+	if (isErrorExercises) {
+		return (
+			<View className="flex-1 items-center justify-center">
+				<EmptyView message="An error occurred while loading the exercises." />
+			</View>
+		);
+	}
+
 	return (
-		<View>
+		<View className="flex-1">
 			<View className="flex-row gap-2 p-4">
 				<View className="flex-1 ">
 					<Button
@@ -80,12 +100,16 @@ export const ExerciseView = ({ selectionMode = 'routine' }: ExerciseViewProps) =
 				</View>
 			</View>
 
-			<ExerciseList
-				data={dataExercises}
-				onPress={handlePressExercise}
-				selectable={selectionMode === 'workout' || isSelecting}
-				selectionMode={selectionMode}
-			/>
+			{isFetchingExercises ? (
+				<LoadingView titleLoading="exercises" />
+			) : (
+				<ExerciseList
+					data={dataExercises}
+					onPress={handlePressExercise}
+					selectable={selectionMode === 'workout' || isSelecting}
+					selectionMode={selectionMode}
+				/>
+			)}
 
 			<BottomSheetSelectList
 				title="Equipments"
