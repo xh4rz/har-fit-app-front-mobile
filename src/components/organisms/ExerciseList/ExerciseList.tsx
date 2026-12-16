@@ -3,7 +3,7 @@ import { FlatList, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Exercise } from '@/infrastructure/interfaces';
 import { Button, Separator, Text } from '@/components/atoms';
-import { ExerciseItem } from '@/components/molecules';
+import { EmptyView, ExerciseItem } from '@/components/molecules';
 import { toRoutineExercise } from '@/modules/routine/mappers/toRoutineExercise';
 import { useRoutineStore } from '@/modules/routine/store/useRoutineStore';
 import { toWorkoutExercise } from '@/modules/workout/mappers/toWorkoutExercise';
@@ -53,8 +53,9 @@ export const ExerciseList = ({
 	};
 
 	const handleConfirmSelection = () => {
-		const selectedExercises = (data ?? [])
-			.filter((exercise) => selectedExerciseIds.includes(exercise.id));
+		const selectedExercises = (data ?? []).filter((exercise) =>
+			selectedExerciseIds.includes(exercise.id)
+		);
 
 		if (selectionMode === 'workout') {
 			const currentExercises = workout?.exercises ?? [];
@@ -68,10 +69,19 @@ export const ExerciseList = ({
 		router.dismiss();
 	};
 
+	if (data?.length === 0) {
+		return (
+			<View className="flex-1 items-center justify-center">
+				<EmptyView message="No exercise found. Try another search." />
+			</View>
+		);
+	}
+
 	return (
-		<View>
+		<View className="flex-1">
 			<FlatList
-				className="h-[90%]"
+				className="flex-1"
+				contentContainerStyle={{ flexGrow: 1 }}
 				data={data}
 				renderItem={({ item }) => (
 					<ExerciseItem
@@ -84,7 +94,7 @@ export const ExerciseList = ({
 				ItemSeparatorComponent={Separator}
 				ListEmptyComponent={
 					<View className="flex-1 items-center justify-center">
-						<Text className="text-center">No exercises available</Text>
+						<Text>No exercises available.</Text>
 					</View>
 				}
 			/>

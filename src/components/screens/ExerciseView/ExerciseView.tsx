@@ -2,9 +2,12 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { BottomSheetSelectList, ExerciseList } from '@/components/organisms';
+import {
+	BottomSheetExerciseFilter,
+	ExerciseList
+} from '@/components/organisms';
 import { Button } from '@/components/atoms';
-import { LoadingView } from '@/components/molecules';
+import { EmptyView, LoadingView } from '@/components/molecules';
 import { getExercises } from '@/modules/exercise/services/exercise';
 import { getMuscles } from '@/modules/exercise/services/muscle';
 import { getEquipments } from '@/modules/exercise/services/equipment';
@@ -14,7 +17,14 @@ interface ExerciseViewProps {
 	selectionMode?: 'routine' | 'workout';
 }
 
-export const ExerciseView = ({ selectionMode = 'routine' }: ExerciseViewProps) => {
+type ExerciseFilter = 'equipment' | 'muscle';
+
+const toggleId = (ids: number[], id: number) =>
+	ids.includes(id) ? ids.filter((itemId) => itemId !== id) : [...ids, id];
+
+export const ExerciseView = ({
+	selectionMode = 'routine'
+}: ExerciseViewProps) => {
 	const router = useRouter();
 
 	const isSelecting = useRoutineStore((state) => state.isSelecting);
@@ -23,13 +33,27 @@ export const ExerciseView = ({ selectionMode = 'routine' }: ExerciseViewProps) =
 
 	const [showModalMuscle, setShowModalMuscle] = useState(false);
 
-	const [equipmentId, setEquipmentId] = useState<number>(1);
+	const [equipmentIds, setEquipmentIds] = useState<number[]>([]);
 
-	const [muscleId, setMuscleId] = useState<number>(1);
+	const [muscleIds, setMuscleIds] = useState<number[]>([]);
 
-	const { data: dataExercises, isPending: isPendingExercises } = useQuery({
-		queryKey: ['exercises'],
-		queryFn: getExercises
+	const [draftEquipmentIds, setDraftEquipmentIds] = useState<number[]>([]);
+
+	const [draftMuscleIds, setDraftMuscleIds] = useState<number[]>([]);
+
+	const {
+		data: dataExercises,
+		isPending: isPendingExercises,
+		isFetching: isFetchingExercises,
+		isError: isErrorExercises
+	} = useQuery({
+		queryKey: ['exercises', muscleIds, equipmentIds],
+		queryFn: () =>
+			getExercises({
+				primaryMuscleIds: muscleIds,
+				equipmentIds: equipmentIds
+			}),
+		placeholderData: (previousData) => previousData
 	});
 
 	const { data: dataMuscles, isPending: isPendingMuscles } = useQuery({
@@ -51,59 +75,115 @@ export const ExerciseView = ({ selectionMode = 'routine' }: ExerciseViewProps) =
 		});
 	};
 
-	const findMuscle = dataMuscles?.find((i) => i.id === muscleId);
+	const equipmentTitle = equipmentIds.length
+		? `Equipments (${equipmentIds.length})`
+		: 'All Equipments';
 
-	const findEquipment = dataEquipments?.find((i) => i.id === equipmentId);
+	const muscleTitle = muscleIds.length
+		? `Muscles (${muscleIds.length})`
+		: 'All Muscles';
+
+	const setFilterSheetVisibility = (filter: ExerciseFilter, show: boolean) => {
+		if (filter === 'equipment') {
+			setDraftEquipmentIds(equipmentIds);
+			setShowModalEquipment(show);
+			return;
+		}
+		setDraftMuscleIds(muscleIds);
+		setShowModalMuscle(show);
+	};
+
+	const toggleDraftFilterId = (filter: ExerciseFilter, id: number) => {
+		if (filter === 'equipment') {
+			setDraftEquipmentIds((ids) => toggleId(ids, id));
+		} else {
+			setDraftMuscleIds((ids) => toggleId(ids, id));
+		}
+	};
+
+	const clearDraftFilter = (filter: ExerciseFilter) => {
+		if (filter === 'equipment') {
+			setDraftEquipmentIds([]);
+		} else {
+			setDraftMuscleIds([]);
+		}
+	};
+
+	const applyDraftFilter = (filter: ExerciseFilter) => {
+		if (filter === 'equipment') {
+			setEquipmentIds(draftEquipmentIds);
+			setShowModalEquipment(false);
+		} else {
+			setMuscleIds(draftMuscleIds);
+			setShowModalMuscle(false);
+		}
+	};
 
 	if (isPendingExercises) {
 		return <LoadingView titleLoading="exercises" />;
 	}
 
+	if (isErrorExercises) {
+		return (
+			<View className="flex-1 items-center justify-center">
+				<EmptyView message="An error occurred while loading the exercises." />
+			</View>
+		);
+	}
+
 	return (
-		<View>
+		<View className="flex-1">
 			<View className="flex-row gap-2 p-4">
 				<View className="flex-1 ">
 					<Button
-						title={findEquipment?.name ?? ''}
+						title={equipmentTitle}
 						loading={isPendingEquipments}
 						variant="secondary"
-						onPress={() => setShowModalEquipment(true)}
+						onPress={() => setFilterSheetVisibility('equipment', true)}
 					/>
 				</View>
 				<View className="flex-1">
 					<Button
-						title={findMuscle?.name ?? ''}
+						title={muscleTitle}
 						loading={isPendingMuscles}
 						variant="secondary"
-						onPress={() => setShowModalMuscle(true)}
+						onPress={() => setFilterSheetVisibility('muscle', true)}
 					/>
 				</View>
 			</View>
 
-			<ExerciseList
-				data={dataExercises}
-				onPress={handlePressExercise}
-				selectable={selectionMode === 'workout' || isSelecting}
-				selectionMode={selectionMode}
-			/>
+			{isFetchingExercises ? (
+				<LoadingView titleLoading="exercises" />
+			) : (
+				<ExerciseList
+					data={dataExercises}
+					onPress={handlePressExercise}
+					selectable={selectionMode === 'workout' || isSelecting}
+					selectionMode={selectionMode}
+				/>
+			)}
 
-			<BottomSheetSelectList
+			<BottomSheetExerciseFilter
 				title="Equipments"
 				data={dataEquipments}
 				show={showModalEquipment}
-				setShow={setShowModalEquipment}
-				selectedIds={equipmentId ? [equipmentId] : []}
-				onChange={(ids) => setEquipmentId(ids[0])}
+				setShow={(show) => setFilterSheetVisibility('equipment', show)}
+				selectedIds={draftEquipmentIds}
+				onSelect={(id) => toggleDraftFilterId('equipment', id)}
+				onClear={() => clearDraftFilter('equipment')}
+				onShowResults={() => applyDraftFilter('equipment')}
 				imageScale={0.6}
 			/>
 
-			<BottomSheetSelectList
+			<BottomSheetExerciseFilter
 				title="Muscles"
 				data={dataMuscles}
 				show={showModalMuscle}
-				setShow={setShowModalMuscle}
-				selectedIds={muscleId ? [muscleId] : []}
-				onChange={(ids) => setMuscleId(ids[0])}
+				setShow={(show) => setFilterSheetVisibility('muscle', show)}
+				selectedIds={draftMuscleIds}
+				onSelect={(id) => toggleDraftFilterId('muscle', id)}
+				onClear={() => clearDraftFilter('muscle')}
+				onShowResults={() => applyDraftFilter('muscle')}
 				imageScale={1.2}
 			/>
 		</View>

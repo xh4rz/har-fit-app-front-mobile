@@ -1,5 +1,6 @@
 export * from './FormInput';
 export * from './ExerciseItem';
+export * from './ExerciseFilterItem';
 export * from './VideoPlayer';
 export * from './ExerciseInfo';
 export * from './LoadingView';

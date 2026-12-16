@@ -4,6 +4,7 @@ export * from './BottomSheetModal';
 export * from './BottomSheetSelectList';
 export * from './BottomSheetVideoOptions';
 export * from './BottomSheetOptions';
+export * from './BottomSheetExerciseFilter';
 export * from './ExerciseForm';
 export * from './TabView';
 export * from './RoutineForm';
