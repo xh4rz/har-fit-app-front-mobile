@@ -2,12 +2,15 @@ import axiosClient from '@/api/axiosClient';
 import { Exercise, ExerciseRequest } from '@/infrastructure/interfaces';
 
 export const getExercises = async ({
-	primaryMuscleId,
-	equipmentId
+	primaryMuscleIds,
+	equipmentIds
 }: ExerciseRequest) => {
 	try {
 		const { data } = await axiosClient.get<Exercise[]>('/exercises', {
-			params: { primaryMuscleId, equipmentId }
+			params: {
+				primaryMuscleIds: JSON.stringify(primaryMuscleIds),
+				equipmentIds: JSON.stringify(equipmentIds)
+			}
 		});
 
 		return data;

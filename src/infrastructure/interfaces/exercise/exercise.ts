@@ -15,6 +15,6 @@ interface OptionItem {
 }
 
 export interface ExerciseRequest {
-	primaryMuscleId?: number;
-	equipmentId?: number;
+	primaryMuscleIds?: number[];
+	equipmentIds?: number[];
 }
